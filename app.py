@@ -20,7 +20,7 @@ if "expenses" not in st.session_state:
 
 with st.sidebar:
     st.subheader("Customize App")
-    currency = st.selectbox("Currency", ["INR", "USD", "EUR", "GBP"], index=0)
+    currency = "INR"
     raw_categories = st.text_input(
         "Categories (comma-separated)",
         "Food, Subscription, Transport, Utilities, Other",
