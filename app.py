@@ -14,9 +14,20 @@ def highlight_flagged(row: pd.Series):
 
 
 if "expenses" not in st.session_state:
-    st.session_state.expenses = load_csv("data/sample.csv")
+    st.session_state.expenses = pd.DataFrame(
+        columns=["Date", "Description", "Category", "Amount"]
+    )
 
 with st.sidebar:
+    st.subheader("Customize App")
+    currency = st.selectbox("Currency", ["INR", "USD", "EUR", "GBP"], index=0)
+    raw_categories = st.text_input(
+        "Categories (comma-separated)",
+        "Food, Subscription, Transport, Utilities, Other",
+    )
+    categories = [c.strip() for c in raw_categories.split(",") if c.strip()] or ["Other"]
+
+    st.divider()
     st.subheader("Model Settings")
     contamination = st.slider(
         "Anomaly sensitivity",
@@ -25,16 +36,15 @@ with st.sidebar:
         value=0.20,
         step=0.05,
     )
+
     st.divider()
     st.subheader("Add Transaction")
     with st.form("expense_form", clear_on_submit=True):
         date = st.date_input("Date")
         desc = st.text_input("Description", placeholder="e.g., Cloud Hosting")
-        category = st.selectbox(
-            "Category", ["Food", "Subscription", "Transport", "Utilities", "Other"]
-        )
-        amount = st.number_input("Amount (INR)", min_value=1.0, step=50.0)
-        submitted = st.form_submit_button("Add Entry", use_container_width=True)
+        category = st.selectbox("Category", categories)
+        amount = st.number_input(f"Amount ({currency})", min_value=1.0, step=50.0)
+        submitted = st.form_submit_button("Add Entry", width="stretch")
 
         if submitted and desc.strip():
             new_row = pd.DataFrame(
@@ -62,8 +72,22 @@ with st.sidebar:
         except Exception as exc:
             st.error(f"Could not parse CSV: {exc}")
 
+    if not st.session_state.expenses.empty:
+        st.divider()
+        if st.button("Clear All Data", width="stretch"):
+            st.session_state.expenses = pd.DataFrame(
+                columns=["Date", "Description", "Category", "Amount"]
+            )
+            st.rerun()
+
 st.title("Expense Guard")
 st.caption("Personal expense tracking with Modified Z-score (MAD) anomaly detection.")
+
+if st.session_state.expenses.empty:
+    st.info(
+        "No transactions yet. Use the sidebar to add an entry or upload a CSV file."
+    )
+    st.stop()
 
 df = detect_anomalies(st.session_state.expenses, contamination=contamination)
 
@@ -72,10 +96,10 @@ flagged_count = int((df["Status"] == "Flagged").sum())
 flagged_amount = df.loc[df["Status"] == "Flagged", "Amount"].sum()
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Spend", f"INR {total_spend:,.0f}")
+c1.metric("Total Spend", f"{currency} {total_spend:,.0f}")
 c2.metric("Transactions", len(df))
 c3.metric("Flagged Entries", flagged_count)
-c4.metric("Flagged Value", f"INR {flagged_amount:,.0f}")
+c4.metric("Flagged Value", f"{currency} {flagged_amount:,.0f}")
 
 st.divider()
 
@@ -91,12 +115,12 @@ with left_col:
     max_amount = float(cat_summary["Amount"].max()) if not cat_summary.empty else 1.0
     st.dataframe(
         cat_summary,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "Amount": st.column_config.ProgressColumn(
-                "Total Spend (INR)",
-                format="INR %.0f",
+                f"Total Spend ({currency})",
+                format=f"{currency} %.0f",
                 min_value=0,
                 max_value=max_amount,
             )
@@ -110,7 +134,7 @@ with right_col:
         display_df.style.apply(highlight_flagged, axis=1).format(
             {"Amount": "{:,.2f}"}
         ),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
