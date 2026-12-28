@@ -43,24 +43,31 @@ with st.sidebar:
         date = st.date_input("Date")
         desc = st.text_input("Description", placeholder="e.g., Cloud Hosting")
         category = st.selectbox("Category", categories)
-        amount = st.number_input(f"Amount ({currency})", min_value=1.0, step=50.0)
+        amount_raw = st.text_input(f"Amount ({currency})", placeholder="e.g., 1,500")
         submitted = st.form_submit_button("Add Entry", width="stretch")
 
         if submitted and desc.strip():
-            new_row = pd.DataFrame(
-                [
-                    {
-                        "Date": str(date),
-                        "Description": desc.strip(),
-                        "Category": category,
-                        "Amount": float(amount),
-                    }
-                ]
-            )
-            st.session_state.expenses = pd.concat(
-                [st.session_state.expenses, new_row], ignore_index=True
-            )
-            st.rerun()
+            cleaned = amount_raw.replace(",", "").strip()
+            try:
+                amount = float(cleaned)
+                if amount <= 0:
+                    st.error("Amount must be greater than 0.")
+                else:
+                    new_row = pd.DataFrame(
+                        [
+                            {
+                            "Date": str(date),
+                            "Description": desc.strip(),
+                            "Category": category,
+                            "Amount": amount,
+                            }
+                        ]
+                    )
+                    st.session_state.expenses = pd.concat(
+                        [st.session_state.expenses, new_row], ignore_index=True)
+                    st.rerun()
+            except ValueError:
+                st.error("Enter a valid number (e.g., 1500 or 1,500).") 
 
     st.divider()
     st.subheader("Import CSV")
