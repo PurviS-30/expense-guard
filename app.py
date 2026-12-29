@@ -6,7 +6,9 @@ from tracker.data import load_csv, to_export
 
 st.set_page_config(page_title="Expense Guard", layout="wide")
 
-CATEGORY_COLORS = {
+def highlight_flagged(row: pd.Series):
+    if row["Status"] == "Flagged":
+        CATEGORY_COLORS = {
     "Food": "background-color: #1E3A2F; color: #86EFAC;",        
     "Transport": "background-color: #1E293B; color: #93C5FD;",   
     "Other": "background-color: #2E1F3A; color: #D8B4FE;",       
