@@ -32,7 +32,7 @@ with st.sidebar:
     st.subheader("Customize App")
     currency = "INR"
     raw_categories = st.text_input(
-        "Categories (comma-separated)",
+        "Categories",
         "Food, Subscription, Transport, Utilities, Other",
     )
     categories = [c.strip() for c in raw_categories.split(",") if c.strip()] or ["Other"]
